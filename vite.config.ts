@@ -1,0 +1,81 @@
+import { defineConfig, loadEnv } from 'vite'
+import react from '@vitejs/plugin-react'
+import { viteStaticCopy } from 'vite-plugin-static-copy'
+import { resolve } from 'path'
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  const isFirefox = mode === 'firefox'
+
+  return {
+    plugins: [
+      react(),
+      viteStaticCopy({
+        targets: [
+          {
+            src: isFirefox ? 'src/manifest.firefox.json' : 'src/manifest.json',
+            dest: '.',
+            rename: 'manifest.json',
+          },
+          { src: 'src/assets/icons', dest: 'assets' },
+        ],
+      }),
+    ],
+    resolve: {
+      alias: {
+        '@': resolve(__dirname, 'src'),
+        '@background': resolve(__dirname, 'src/background'),
+        '@popup': resolve(__dirname, 'src/popup'),
+        '@options': resolve(__dirname, 'src/options'),
+        '@content': resolve(__dirname, 'src/content'),
+        '@services': resolve(__dirname, 'src/services'),
+        '@firebase': resolve(__dirname, 'src/firebase'),
+        '@storage': resolve(__dirname, 'src/storage'),
+        '@hooks': resolve(__dirname, 'src/hooks'),
+        '@components': resolve(__dirname, 'src/components'),
+        '@pages': resolve(__dirname, 'src/pages'),
+        '@models': resolve(__dirname, 'src/models'),
+        '@types': resolve(__dirname, 'src/types'),
+        '@constants': resolve(__dirname, 'src/constants'),
+        '@utils': resolve(__dirname, 'src/utils'),
+        '@assets': resolve(__dirname, 'src/assets'),
+        '@shared': resolve(__dirname, 'src/shared'),
+      },
+    },
+    build: {
+      outDir: isFirefox ? 'dist-firefox' : 'dist',
+      emptyOutDir: true,
+      rollupOptions: {
+        input: {
+          popup: resolve(__dirname, 'popup.html'),
+          options: resolve(__dirname, 'options.html'),
+          background: resolve(__dirname, 'src/background/index.ts'),
+          content: resolve(__dirname, 'src/content/index.ts'),
+        },
+        output: {
+          entryFileNames: '[name]/index.js',
+          chunkFileNames: 'chunks/[name]-[hash].js',
+          assetFileNames: 'assets/[name]-[hash][extname]',
+        },
+      },
+    },
+    define: {
+      'process.env.VITE_FIREBASE_API_KEY': JSON.stringify(env.VITE_FIREBASE_API_KEY),
+      'process.env.VITE_FIREBASE_AUTH_DOMAIN': JSON.stringify(env.VITE_FIREBASE_AUTH_DOMAIN),
+      'process.env.VITE_FIREBASE_PROJECT_ID': JSON.stringify(env.VITE_FIREBASE_PROJECT_ID),
+      'process.env.VITE_FIREBASE_STORAGE_BUCKET': JSON.stringify(env.VITE_FIREBASE_STORAGE_BUCKET),
+      'process.env.VITE_FIREBASE_MESSAGING_SENDER_ID': JSON.stringify(env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+      'process.env.VITE_FIREBASE_APP_ID': JSON.stringify(env.VITE_FIREBASE_APP_ID),
+    },
+    test: {
+      globals: true,
+      environment: 'jsdom',
+      setupFiles: ['src/test/setup.ts'],
+      coverage: {
+        provider: 'v8',
+        reporter: ['text', 'json', 'html'],
+        thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+      },
+    },
+  }
+})

@@ -1,0 +1,75 @@
+{
+  "manifest_version": 2,
+  "name": "LinkVault",
+  "version": "1.0.0",
+  "description": "Save now. Read later. Stay organized.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    },
+    "default_title": "LinkVault"
+  },
+  "background": {
+    "scripts": ["background/index.js"],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content/index.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "contextMenus",
+    "notifications",
+    "alarms",
+    "tabs",
+    "identity",
+    "<all_urls>"
+  ],
+  "commands": {
+    "save-current-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Save current page to LinkVault"
+    },
+    "_execute_browser_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "Open LinkVault popup"
+    },
+    "focus-search": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Focus search in LinkVault"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "linkvault@extension",
+      "strict_min_version": "109.0"
+    }
+  },
+  "web_accessible_resources": ["assets/icons/*"],
+  "content_security_policy": "script-src 'self'; object-src 'self'"
+}
