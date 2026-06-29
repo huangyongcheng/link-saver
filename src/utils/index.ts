@@ -38,12 +38,29 @@ export function getExpirationMs(type: ExpirationType): number | null {
   return option?.ms ?? null
 }
 
-export function calculateExpiresAt(type: ExpirationType, customDate?: Date): number | undefined {
-  if (type === 'never') return undefined
-  if (type === 'custom' && customDate) return customDate.getTime()
+export function calculateExpiresAt(type: ExpirationType, customDays?: number): number | null {
+  if (type === 'never') return null
+  if (type === 'custom') {
+    const days = customDays && customDays > 0 ? customDays : 7
+    return Date.now() + days * 86_400_000
+  }
   const ms = getExpirationMs(type)
-  if (!ms) return undefined
+  if (!ms) return null
   return Date.now() + ms
+}
+
+export function smartDaysLabel(days: number): string {
+  if (days <= 0) return ''
+
+  const years = Math.floor(days / 365)
+  const months = Math.floor((days % 365) / 30)
+  const weeks = Math.floor(((days % 365) % 30) / 7)
+  const d = ((days % 365) % 30) % 7
+
+  const p = (n: number, unit: string) => (n > 0 ? `${n}${unit}` : '')
+
+  const parts = [p(years, 'y'), p(months, 'mo'), p(weeks, 'w'), p(d, 'd')].filter(Boolean)
+  return parts.length ? '= ' + parts.join(' ') : ''
 }
 
 export function isLinkExpired(link: SavedLink): boolean {
@@ -57,6 +74,20 @@ export function formatRelativeTime(timestamp: number): string {
 
 export function formatDate(timestamp: number): string {
   return format(new Date(timestamp), 'MMM d, yyyy')
+}
+
+export function formatExpiresAt(timestamp: number): string {
+  const expiry = new Date(timestamp)
+  const now = new Date()
+  const isSameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  const tomorrow = new Date(now)
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  if (isSameDay(expiry, now)) return 'today'
+  if (isSameDay(expiry, tomorrow)) return 'tomorrow'
+  return format(expiry, 'MMM d, yyyy')
 }
 
 export function formatDateTime(timestamp: number): string {
@@ -80,8 +111,10 @@ export function sortLinks(links: SavedLink[], sort: string): SavedLink[] {
 
   const sortFn = (a: SavedLink, b: SavedLink): number => {
     switch (sort) {
-      case 'newest': return b.createdAt - a.createdAt
-      case 'oldest': return a.createdAt - b.createdAt
+      case 'newest':
+        return b.createdAt - a.createdAt
+      case 'oldest':
+        return a.createdAt - b.createdAt
       case 'expiring-soon': {
         if (!a.expiresAt && !b.expiresAt) return 0
         if (!a.expiresAt) return 1
@@ -92,8 +125,10 @@ export function sortLinks(links: SavedLink[], sort: string): SavedLink[] {
         if (a.isFavorite === b.isFavorite) return b.createdAt - a.createdAt
         return a.isFavorite ? -1 : 1
       }
-      case 'alphabetical': return a.title.localeCompare(b.title)
-      default: return b.createdAt - a.createdAt
+      case 'alphabetical':
+        return a.title.localeCompare(b.title)
+      default:
+        return b.createdAt - a.createdAt
     }
   }
 
@@ -101,7 +136,17 @@ export function sortLinks(links: SavedLink[], sort: string): SavedLink[] {
 }
 
 export function exportToCSV(links: SavedLink[]): string {
-  const headers = ['id', 'title', 'url', 'tags', 'isFavorite', 'isPinned', 'status', 'createdAt', 'expiresAt']
+  const headers = [
+    'id',
+    'title',
+    'url',
+    'tags',
+    'isFavorite',
+    'isPinned',
+    'status',
+    'createdAt',
+    'expiresAt',
+  ]
   const rows = links.map(l => [
     l.id,
     '"' + l.title.replace(/"/g, '""') + '"',

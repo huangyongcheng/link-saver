@@ -12,6 +12,8 @@ export type SortOption =
 
 export type Theme = 'light' | 'dark' | 'system'
 
+export type LinkLayout = 'default' | 'compact'
+
 export type ArchiveRetention = '7days' | '30days' | '90days' | 'forever'
 
 export type ExportFormat = 'json' | 'csv'
@@ -53,7 +55,10 @@ export interface UserProfile {
 
 export interface UserSettings {
   theme: Theme
+  linkLayout: LinkLayout
   defaultExpiration: ExpirationType
+  customExpirationDays: number
+  accentColor: string
   archiveRetention: ArchiveRetention
   autoSync: boolean
   notifyOnSave: boolean

@@ -1,11 +1,11 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { resolve } from 'path'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const isFirefox = mode === 'firefox'
+  const { viteStaticCopy } = await import('vite-plugin-static-copy')
 
   return {
     plugins: [
@@ -29,7 +29,6 @@ export default defineConfig(({ mode }) => {
         '@options': resolve(__dirname, 'src/options'),
         '@content': resolve(__dirname, 'src/content'),
         '@services': resolve(__dirname, 'src/services'),
-        '@firebase': resolve(__dirname, 'src/firebase'),
         '@storage': resolve(__dirname, 'src/storage'),
         '@hooks': resolve(__dirname, 'src/hooks'),
         '@components': resolve(__dirname, 'src/components'),
@@ -41,6 +40,8 @@ export default defineConfig(({ mode }) => {
         '@assets': resolve(__dirname, 'src/assets'),
         '@shared': resolve(__dirname, 'src/shared'),
       },
+      conditions: ['browser', 'import', 'module', 'main'],
+      mainFields: ['browser', 'module', 'main'],
     },
     build: {
       outDir: isFirefox ? 'dist-firefox' : 'dist',

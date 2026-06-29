@@ -5,6 +5,7 @@ import {
   updateDoc,
   deleteDoc,
   getDocs,
+  getCountFromServer,
   query,
   where,
   limit,
@@ -19,7 +20,12 @@ import { generateId, sanitizeText, sanitizeUrl } from '@/utils'
 import type { SavedLink, LinkStatus, AddTagBulkPayload, ChangeExpirationBulkPayload } from '@/types'
 
 function linksCollection(userId: string) {
-  return collection(getFirebaseDb(), FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.LINKS)
+  return collection(
+    getFirebaseDb(),
+    FIRESTORE_COLLECTIONS.USERS,
+    userId,
+    FIRESTORE_COLLECTIONS.LINKS
+  )
 }
 
 function mapDoc(snap: QueryDocumentSnapshot): SavedLink {
@@ -28,7 +34,10 @@ function mapDoc(snap: QueryDocumentSnapshot): SavedLink {
 }
 
 export const linkService = {
-  async createLink(userId: string, data: Omit<SavedLink, 'id' | 'userId' | 'createdAt' | 'updatedAt'>): Promise<SavedLink> {
+  async createLink(
+    userId: string,
+    data: Omit<SavedLink, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+  ): Promise<SavedLink> {
     const now = Date.now()
     const link: SavedLink = {
       ...data,
@@ -107,7 +116,12 @@ export const linkService = {
   },
 
   async checkDuplicate(userId: string, url: string): Promise<SavedLink | null> {
-    const q = query(linksCollection(userId), where('url', '==', url), where('status', '==', 'active'), limit(1))
+    const q = query(
+      linksCollection(userId),
+      where('url', '==', url),
+      where('status', '==', 'active'),
+      limit(1)
+    )
     const snap = await getDocs(q)
     if (snap.empty) return null
     return mapDoc(snap.docs[0])
@@ -139,14 +153,42 @@ export const linkService = {
     status: LinkStatus,
     onUpdate: (links: SavedLink[]) => void
   ): Unsubscribe {
-    const q = query(linksCollection(userId), where('status', '==', status))
-    return onSnapshot(q, snap => {
-      onUpdate(snap.docs.map(mapDoc))
-    })
+    let unsubscribe: Unsubscribe
+    let retryTimeout: ReturnType<typeof setTimeout>
+
+    const subscribe = () => {
+      const q = query(linksCollection(userId), where('status', '==', status))
+      unsubscribe = onSnapshot(
+        q,
+        snap => {
+          onUpdate(snap.docs.map(mapDoc))
+        },
+        error => {
+          const isBloomFilter =
+            error.message?.includes('BloomFilter') || error.name === 'BloomFilterError'
+          if (isBloomFilter) {
+            unsubscribe?.()
+            retryTimeout = setTimeout(subscribe, 1000)
+          }
+        }
+      )
+    }
+
+    subscribe()
+    return () => {
+      clearTimeout(retryTimeout)
+      unsubscribe?.()
+    }
   },
 
   async getAllLinks(userId: string): Promise<SavedLink[]> {
     const snap = await getDocs(linksCollection(userId))
     return snap.docs.map(mapDoc)
+  },
+
+  async countActiveLinks(userId: string): Promise<number> {
+    const q = query(linksCollection(userId), where('status', '==', 'active'))
+    const snap = await getCountFromServer(q)
+    return snap.data().count
   },
 }

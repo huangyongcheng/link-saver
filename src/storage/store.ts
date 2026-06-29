@@ -69,7 +69,12 @@ export const useLinkVaultStore = create<LinkVaultState>()(
     isLinksLoading: false,
     linksError: null,
     tags: [],
-    settings: { ...DEFAULT_SETTINGS },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      linkLayout:
+        (localStorage.getItem('ll_link_layout') as 'default' | 'compact') ??
+        DEFAULT_SETTINGS.linkLayout,
+    },
     searchQuery: '',
     selectedTagFilter: null,
     sortOption: 'newest',
@@ -95,7 +100,10 @@ export const useLinkVaultStore = create<LinkVaultState>()(
       set(s => ({ tags: s.tags.map(t => (t.id === id ? { ...t, ...updates } : t)) })),
     removeTag: id => set(s => ({ tags: s.tags.filter(t => t.id !== id) })),
 
-    setSettings: settings => set(s => ({ settings: { ...s.settings, ...settings } })),
+    setSettings: settings => {
+      if (settings.linkLayout) localStorage.setItem('ll_link_layout', settings.linkLayout)
+      set(s => ({ settings: { ...s.settings, ...settings } }))
+    },
 
     setSearchQuery: searchQuery => set({ searchQuery }),
     setSelectedTagFilter: selectedTagFilter => set({ selectedTagFilter }),

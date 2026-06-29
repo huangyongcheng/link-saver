@@ -3,18 +3,23 @@ import { tagService } from '@/services/tagService'
 import { useLinkVaultStore } from '@/storage/store'
 
 export function useTags() {
-  const { user, tags, setTags, addTag, updateTagInStore, removeTag } = useLinkVaultStore()
+  const { user, tags, setTags, updateTagInStore, removeTag } = useLinkVaultStore()
 
   useEffect(() => {
     if (!user) return
-    const unsub = tagService.subscribeTags(user.uid, setTags)
+    const unsub = tagService.subscribeTags(user.uid, updatedTags => {
+      setTags(updatedTags)
+      // Sync to storage so background can build tag submenus
+      const menuTags = updatedTags.map(t => ({ id: t.id, name: t.name }))
+      chrome.storage.local.set({ linkvault_tags: menuTags })
+      chrome.runtime.sendMessage({ type: 'TAGS_UPDATED', tags: menuTags }).catch(() => {})
+    })
     return unsub
   }, [user, setTags])
 
   const createTag = async (name: string, color: string) => {
     if (!user) return
     const tag = await tagService.createTag(user.uid, name, color)
-    addTag(tag)
     return tag
   }
 

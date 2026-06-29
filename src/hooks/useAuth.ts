@@ -9,6 +9,9 @@ export function useAuth() {
     const unsub = authService.onAuthStateChanged(profile => {
       setUser(profile)
       setAuthLoading(false)
+      if (!profile) {
+        chrome.storage.local.set({ linkvault_badge_count: 0 })
+      }
     })
     return unsub
   }, [setUser, setAuthLoading])
@@ -16,7 +19,6 @@ export function useAuth() {
   return {
     user,
     isAuthLoading,
-    signIn: authService.signInWithGoogle,
     signOut: authService.signOut,
   }
 }

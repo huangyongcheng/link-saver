@@ -24,7 +24,6 @@ export const SORT_OPTIONS = [
   { value: 'newest', label: 'Newest First' },
   { value: 'oldest', label: 'Oldest First' },
   { value: 'expiring-soon', label: 'Expiring Soon' },
-  { value: 'favorites-first', label: 'Favorites First' },
   { value: 'pinned-first', label: 'Pinned First' },
   { value: 'alphabetical', label: 'Alphabetical' },
 ] as const
@@ -38,7 +37,10 @@ export const ARCHIVE_RETENTION_OPTIONS = [
 
 export const DEFAULT_SETTINGS = {
   theme: 'system' as const,
+  linkLayout: 'default' as const,
   defaultExpiration: 'never' as const,
+  customExpirationDays: 7,
+  accentColor: '#3b82f6',
   archiveRetention: '30days' as const,
   autoSync: true,
   notifyOnSave: true,
@@ -62,6 +64,10 @@ export const ALARM_NAMES = {
 export const CONTEXT_MENU_IDS = {
   SAVE_PAGE: 'linkvault-save-page',
   SAVE_LINK: 'linkvault-save-link',
+  PAGE_NO_TAG: 'linkvault-page-notag',
+  LINK_NO_TAG: 'linkvault-link-notag',
+  PAGE_TAG_PREFIX: 'linkvault-page-tag-',
+  LINK_TAG_PREFIX: 'linkvault-link-tag-',
 } as const
 
 export const LINKS_PER_PAGE = 50

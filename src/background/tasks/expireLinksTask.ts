@@ -7,10 +7,9 @@ export async function expireLinksTask(): Promise<void> {
   try {
     const expiredLinks = await linkService.getExpiredLinks(user.uid)
     if (expiredLinks.length === 0) return
-    await Promise.all(
-      expiredLinks.map(link =>
-        linkService.updateLink(user.uid, link.id, { status: 'archived', updatedAt: Date.now() })
-      )
+    await linkService.bulkDelete(
+      user.uid,
+      expiredLinks.map(l => l.id)
     )
   } catch (err) {
     console.error('expireLinksTask failed:', err)

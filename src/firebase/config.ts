@@ -1,6 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
-import { getFirestore, type Firestore } from 'firebase/firestore'
+import { initializeAuth, indexedDBLocalPersistence, type Auth } from 'firebase/auth'
+import { initializeFirestore, type Firestore } from 'firebase/firestore'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -24,14 +24,18 @@ export function getFirebaseApp(): FirebaseApp {
 
 export function getFirebaseAuth(): Auth {
   if (!auth) {
-    auth = getAuth(getFirebaseApp())
+    auth = initializeAuth(getFirebaseApp(), {
+      persistence: indexedDBLocalPersistence,
+    })
   }
   return auth
 }
 
 export function getFirebaseDb(): Firestore {
   if (!db) {
-    db = getFirestore(getFirebaseApp())
+    db = initializeFirestore(getFirebaseApp(), {
+      experimentalForceLongPolling: true,
+    })
   }
   return db
 }

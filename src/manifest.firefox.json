@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "LinkVault",
+  "name": "LinkLater",
   "version": "1.0.0",
   "description": "Save now. Read later. Stay organized.",
   "icons": {
@@ -17,7 +17,7 @@
       "48": "assets/icons/icon48.png",
       "128": "assets/icons/icon128.png"
     },
-    "default_title": "LinkVault"
+    "default_title": "LinkLater"
   },
   "background": {
     "scripts": ["background/index.js"],
@@ -49,19 +49,19 @@
       "suggested_key": {
         "default": "Alt+Shift+S"
       },
-      "description": "Save current page to LinkVault"
+      "description": "Save current page to LinkLater"
     },
     "_execute_browser_action": {
       "suggested_key": {
         "default": "Alt+Shift+O"
       },
-      "description": "Open LinkVault popup"
+      "description": "Open LinkLater popup"
     },
     "focus-search": {
       "suggested_key": {
         "default": "Alt+Shift+F"
       },
-      "description": "Focus search in LinkVault"
+      "description": "Focus search in LinkLater"
     }
   },
   "browser_specific_settings": {

@@ -18,6 +18,71 @@
   }
 }
 
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+/* Light mode */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e2e5e8 25%, #eaecef 50%, #e2e5e8 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+/* Dark mode — media query ưu tiên hơn class */
+@media (prefers-color-scheme: dark) {
+  .skeleton-shimmer {
+    background: linear-gradient(90deg, #2a2d31 25%, #363a3f 50%, #2a2d31 75%);
+    background-size: 800px 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #2a2d31 25%, #363a3f 50%, #2a2d31 75%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes shine {
+  0% { transform: translateX(-100%) skewX(-12deg); }
+  100% { transform: translateX(250%) skewX(-12deg); }
+}
+
+.btn-save {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-save::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+  transform: translateX(-100%) skewX(-12deg);
+}
+
+.btn-save:hover {
+  transform: translateY(-1px) scale(1.01);
+  filter: brightness(1.1);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+
+.btn-save:hover::after {
+  animation: shine 0.55s ease forwards;
+}
+
+.btn-save:active {
+  transform: translateY(0) scale(0.99);
+  filter: brightness(0.95);
+  box-shadow: none;
+}
+
 @layer utilities {
   .w-popup {
     width: 400px;
@@ -27,6 +92,9 @@
   }
   .max-h-popup {
     max-height: 600px;
+  }
+  .h-popup {
+    height: 600px;
   }
   .line-clamp-1 {
     overflow: hidden;

@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "LinkVault",
+  "name": "LinkLater",
   "version": "1.0.0",
   "description": "Save now. Read later. Stay organized.",
   "icons": {
@@ -17,7 +17,7 @@
       "48": "assets/icons/icon48.png",
       "128": "assets/icons/icon128.png"
     },
-    "default_title": "LinkVault"
+    "default_title": "LinkLater"
   },
   "background": {
     "service_worker": "background/index.js",
@@ -47,25 +47,25 @@
         "default": "Alt+Shift+S",
         "mac": "Alt+Shift+S"
       },
-      "description": "Save current page to LinkVault"
+      "description": "Save current page to LinkLater"
     },
     "_execute_action": {
       "suggested_key": {
         "default": "Alt+Shift+O",
         "mac": "Alt+Shift+O"
       },
-      "description": "Open LinkVault popup"
+      "description": "Open LinkLater popup"
     },
     "focus-search": {
       "suggested_key": {
         "default": "Alt+Shift+F",
         "mac": "Alt+Shift+F"
       },
-      "description": "Focus search in LinkVault"
+      "description": "Focus search in LinkLater"
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://www.googleapis.com"
   },
   "web_accessible_resources": [
     {
