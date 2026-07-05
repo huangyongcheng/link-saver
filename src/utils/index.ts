@@ -68,6 +68,26 @@ export function isLinkExpired(link: SavedLink): boolean {
   return Date.now() > link.expiresAt
 }
 
+export function partitionExpired(links: SavedLink[]): {
+  visible: SavedLink[]
+  expired: SavedLink[]
+} {
+  const visible: SavedLink[] = []
+  const expired: SavedLink[] = []
+  for (const link of links) {
+    if (link.status === 'active' && isLinkExpired(link)) expired.push(link)
+    else visible.push(link)
+  }
+  return { visible, expired }
+}
+
+export function linksSignature(links: SavedLink[]): string {
+  return links
+    .map(l => `${l.id}:${l.updatedAt}`)
+    .sort()
+    .join(',')
+}
+
 export function formatRelativeTime(timestamp: number): string {
   return formatDistanceToNow(new Date(timestamp), { addSuffix: true })
 }

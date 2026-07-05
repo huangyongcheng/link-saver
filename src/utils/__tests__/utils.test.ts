@@ -5,6 +5,8 @@ import {
   generateId,
   calculateExpiresAt,
   isLinkExpired,
+  partitionExpired,
+  linksSignature,
   sortLinks,
   getFaviconUrl,
   debounce,
@@ -70,6 +72,40 @@ describe('isLinkExpired', () => {
     expect(isLinkExpired(makeLink({ expiresAt: Date.now() - 1000 }))).toBe(true))
   it('returns false for future expiresAt', () =>
     expect(isLinkExpired(makeLink({ expiresAt: Date.now() + 100000 }))).toBe(false))
+})
+
+describe('partitionExpired', () => {
+  it('moves expired active links out of visible', () => {
+    const links = [
+      makeLink({ id: 'a', status: 'active', expiresAt: Date.now() - 1000 }),
+      makeLink({ id: 'b', status: 'active', expiresAt: Date.now() + 100000 }),
+      makeLink({ id: 'c', status: 'active' }),
+    ]
+    const { visible, expired } = partitionExpired(links)
+    expect(expired.map(l => l.id)).toEqual(['a'])
+    expect(visible.map(l => l.id).sort()).toEqual(['b', 'c'])
+  })
+
+  it('leaves archived links alone even if expiresAt is in the past', () => {
+    const links = [makeLink({ id: 'a', status: 'archived', expiresAt: Date.now() - 1000 })]
+    const { visible, expired } = partitionExpired(links)
+    expect(expired).toHaveLength(0)
+    expect(visible.map(l => l.id)).toEqual(['a'])
+  })
+})
+
+describe('linksSignature', () => {
+  it('is stable regardless of order', () => {
+    const a = makeLink({ id: 'a', updatedAt: 1 })
+    const b = makeLink({ id: 'b', updatedAt: 2 })
+    expect(linksSignature([a, b])).toBe(linksSignature([b, a]))
+  })
+
+  it('changes when a link is updated', () => {
+    const a = makeLink({ id: 'a', updatedAt: 1 })
+    const aUpdated = makeLink({ id: 'a', updatedAt: 2 })
+    expect(linksSignature([a])).not.toBe(linksSignature([aUpdated]))
+  })
 })
 
 describe('sortLinks', () => {

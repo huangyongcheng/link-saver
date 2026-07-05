@@ -1,10 +1,16 @@
-import { useEffect, useCallback, useState } from 'react'
+import { useEffect, useCallback, useState, useRef } from 'react'
 import { linkService } from '@/services/linkService'
 import { settingsService } from '@/services/settingsService'
 import { useLinkVaultStore } from '@/storage/store'
-import { getFaviconUrl, calculateExpiresAt } from '@/utils'
+import { getFaviconUrl, calculateExpiresAt, partitionExpired, linksSignature } from '@/utils'
+import type { SavedLink, LinkStatus } from '@/types'
 
 const PENDING_KEY = 'linkvault_pending'
+const CACHE_KEY_PREFIX = 'linkvault_links_cache_'
+
+function cacheKey(uid: string, status: LinkStatus) {
+  return `${CACHE_KEY_PREFIX}${uid}_${status}`
+}
 
 type PendingSave = {
   url: string
@@ -28,18 +34,56 @@ export function useLinks() {
   } = useLinkVaultStore()
 
   const [refreshToken, setRefreshToken] = useState(0)
+  const lastSigRef = useRef('')
 
-  // Subscribe to Firestore
+  // Local-first: render the last known snapshot instantly, then reconcile with
+  // Firestore in the background and only touch the UI if something actually changed.
   useEffect(() => {
     if (!user) return
-    setLinksLoading(true)
+    let cancelled = false
+    const key = cacheKey(user.uid, statusFilter)
+    lastSigRef.current = ''
+
+    async function loadCached() {
+      const res = await chrome.storage.local.get(key)
+      if (cancelled) return
+      const cached: SavedLink[] | undefined = res[key]
+      if (cached !== undefined) {
+        lastSigRef.current = linksSignature(cached)
+        setLinks(cached)
+        setLinksLoading(false)
+      } else {
+        setLinksLoading(true)
+      }
+    }
+    loadCached()
+
     const unsub = linkService.subscribeToLinks(user.uid, statusFilter, updatedLinks => {
-      setLinks(updatedLinks)
+      // Expired links are deleted immediately rather than left to the periodic background alarm
+      const { visible, expired } = partitionExpired(updatedLinks)
+      if (expired.length > 0) {
+        linkService
+          .bulkDelete(
+            user.uid,
+            expired.map(l => l.id)
+          )
+          .catch(err => console.error('Failed to auto-delete expired links:', err))
+      }
+
       setLinksLoading(false)
       // Write count to storage so background can reliably update badge (storage.onChanged wakes SW)
-      chrome.storage.local.set({ linkvault_badge_count: updatedLinks.length })
+      chrome.storage.local.set({ linkvault_badge_count: visible.length })
+
+      const sig = linksSignature(visible)
+      if (sig === lastSigRef.current) return
+      lastSigRef.current = sig
+      setLinks(visible)
+      chrome.storage.local.set({ [key]: visible })
     })
-    return unsub
+    return () => {
+      cancelled = true
+      unsub()
+    }
   }, [user, statusFilter, refreshToken, setLinks, setLinksLoading])
 
   // Process pending saves from context menu / keyboard shortcut
