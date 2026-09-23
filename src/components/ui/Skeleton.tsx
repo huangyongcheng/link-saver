@@ -73,21 +73,27 @@ export function PopupSkeleton({ layout = 'default' }: { layout?: LinkLayout }) {
           <Sk className="h-7 w-7 shrink-0" rounded="rounded" />
         </div>
 
-        {/* Read Later button */}
+        {/* Save button */}
         <Sk className="h-9 w-full" rounded="rounded-lg" />
 
-        {/* SearchBar */}
-        <Sk className="h-8 w-full" rounded="rounded-lg" />
-
-        {/* SortFilterBar */}
-        <div className="flex items-center justify-between py-0.5">
-          <Sk className="h-3.5 w-14" />
-          <Sk className="h-7 w-32" rounded="rounded-md" />
+        {/* SortFilterBar row: "12 links  1 pinned" | "Newest First ▾" | 🔍 */}
+        <div className="flex items-center gap-2">
+          {/* left: link count + pinned */}
+          <div className="flex items-center gap-3 flex-1">
+            <Sk className="h-3 w-12" />
+            <Sk className="h-3 w-10" />
+          </div>
+          {/* right: sort dropdown */}
+          <Sk className="h-6 w-24 shrink-0" rounded="rounded-lg" />
+          {/* search icon */}
+          <Sk className="h-7 w-7 shrink-0" rounded="rounded-lg" />
         </div>
 
         {/* CategoryFilter chips */}
         <div className="flex items-center gap-1.5">
-          <Sk className="h-6 w-10" rounded="rounded-full" />
+          <Sk className="h-6 w-8" rounded="rounded-full" />
+          <Sk className="h-6 w-14" rounded="rounded-full" />
+          <Sk className="h-6 w-12" rounded="rounded-full" />
           <Sk className="h-6 w-6" rounded="rounded-full" />
         </div>
       </div>

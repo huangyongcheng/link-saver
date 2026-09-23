@@ -1,20 +1,65 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { clsx } from 'clsx'
 import { useLinkVaultStore } from '@/storage/store'
 import { useTags } from '@/hooks/useTags'
 
 export function TagFilter() {
   const { selectedTagFilter, setSelectedTagFilter } = useLinkVaultStore()
-  const { tags, createTag } = useTags()
+  const { tags, createTag, reorderTags, getLinkCount } = useTags()
   const [adding, setAdding] = useState(false)
   const [newName, setNewName] = useState('')
   const [newColor, setNewColor] = useState('#3b82f6')
+
+  // Drag-and-drop state
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
+  const didDragRef = useRef(false)
 
   const handleAdd = async () => {
     if (!newName.trim()) return
     await createTag(newName.trim(), newColor)
     setNewName('')
     setAdding(false)
+  }
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    didDragRef.current = true
+    setDragIndex(index)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (dragOverIndex !== index) setDragOverIndex(index)
+  }
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault()
+    if (dragIndex === null || dragIndex === dropIndex) {
+      setDragIndex(null)
+      setDragOverIndex(null)
+      return
+    }
+    const newTags = [...tags]
+    const [moved] = newTags.splice(dragIndex, 1)
+    newTags.splice(dropIndex, 0, moved)
+    reorderTags(newTags)
+    setDragIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleDragEnd = () => {
+    setDragIndex(null)
+    setDragOverIndex(null)
+    setTimeout(() => {
+      didDragRef.current = false
+    }, 50)
+  }
+
+  const handleTagClick = (tagId: string) => {
+    if (didDragRef.current) return
+    setSelectedTagFilter(selectedTagFilter === tagId ? null : tagId)
   }
 
   return (
@@ -35,23 +80,38 @@ export function TagFilter() {
         All
       </button>
 
-      {tags.map(tag => (
-        <button
-          key={tag.id}
-          onClick={() => setSelectedTagFilter(selectedTagFilter === tag.id ? null : tag.id)}
-          className={clsx(
-            'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
-            selectedTagFilter === tag.id ? 'text-white' : 'hover:opacity-80'
-          )}
-          style={
-            selectedTagFilter === tag.id
-              ? { backgroundColor: tag.color }
-              : { backgroundColor: tag.color + '22', color: tag.color }
-          }
-        >
-          {tag.name}
-        </button>
-      ))}
+      {tags.map((tag, index) => {
+        const isDragging = dragIndex === index
+        const isOver = dragOverIndex === index && dragIndex !== index
+        const count = getLinkCount(tag.id)
+
+        return (
+          <button
+            key={tag.id}
+            draggable
+            onDragStart={e => handleDragStart(e, index)}
+            onDragOver={e => handleDragOver(e, index)}
+            onDrop={e => handleDrop(e, index)}
+            onDragEnd={handleDragEnd}
+            onClick={() => handleTagClick(tag.id)}
+            title="Drag to reorder"
+            className={clsx(
+              'rounded-full px-2.5 py-1 text-xs font-medium transition-all cursor-grab active:cursor-grabbing select-none',
+              selectedTagFilter === tag.id ? 'text-white' : 'hover:opacity-80',
+              isDragging && 'opacity-40 scale-95',
+              isOver && 'ring-2 ring-offset-1 ring-blue-400'
+            )}
+            style={
+              selectedTagFilter === tag.id
+                ? { backgroundColor: tag.color }
+                : { backgroundColor: tag.color + '22', color: tag.color }
+            }
+          >
+            {tag.name}
+            {count > 0 && <span className="ml-1 opacity-60">({count})</span>}
+          </button>
+        )
+      })}
 
       {/* Inline add */}
       {adding ? (

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { authService } from '@/services/authService'
 
-vi.mock('firebase/auth', () => ({
+vi.mock('firebase/auth/web-extension', () => ({
   GoogleAuthProvider: vi.fn(() => ({})),
   signInWithPopup: vi.fn(),
   signOut: vi.fn(),

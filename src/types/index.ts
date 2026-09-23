@@ -42,6 +42,7 @@ export interface Tag {
   userId: string
   name: string
   color: string
+  order: number
   createdAt: number
   updatedAt: number
 }

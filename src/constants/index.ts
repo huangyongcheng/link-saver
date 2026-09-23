@@ -1,14 +1,14 @@
 export const DEFAULT_TAGS = [
-  { id: 'work', name: 'Work', color: '#3b82f6' },
-  { id: 'study', name: 'Study', color: '#8b5cf6' },
-  { id: 'personal', name: 'Personal', color: '#10b981' },
-  { id: 'news', name: 'News', color: '#f59e0b' },
-  { id: 'video', name: 'Video', color: '#ef4444' },
-  { id: 'shopping', name: 'Shopping', color: '#ec4899' },
-  { id: 'ai', name: 'AI', color: '#6366f1' },
-  { id: 'finance', name: 'Finance', color: '#14b8a6' },
-  { id: 'english', name: 'English', color: '#f97316' },
-  { id: 'android', name: 'Android', color: '#22c55e' },
+  { id: 'work', name: 'Work', color: '#3b82f6', order: 0 },
+  { id: 'study', name: 'Study', color: '#8b5cf6', order: 1 },
+  { id: 'personal', name: 'Personal', color: '#10b981', order: 2 },
+  { id: 'news', name: 'News', color: '#f59e0b', order: 3 },
+  { id: 'video', name: 'Video', color: '#ef4444', order: 4 },
+  { id: 'shopping', name: 'Shopping', color: '#ec4899', order: 5 },
+  { id: 'ai', name: 'AI', color: '#6366f1', order: 6 },
+  { id: 'finance', name: 'Finance', color: '#14b8a6', order: 7 },
+  { id: 'english', name: 'English', color: '#f97316', order: 8 },
+  { id: 'android', name: 'Android', color: '#22c55e', order: 9 },
 ] as const
 
 export const EXPIRATION_OPTIONS = [

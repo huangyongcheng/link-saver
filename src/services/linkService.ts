@@ -11,6 +11,7 @@ import {
   limit,
   onSnapshot,
   writeBatch,
+  arrayRemove,
   type QueryDocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore'
@@ -113,6 +114,20 @@ export const linkService = {
       })
     })
     await batch.commit()
+  },
+
+  async removeTagFromAllLinks(userId: string, tagId: string): Promise<number> {
+    const db = getFirebaseDb()
+    const q = query(linksCollection(userId), where('tags', 'array-contains', tagId))
+    const snap = await getDocs(q)
+    if (snap.empty) return 0
+    const batch = writeBatch(db)
+    const now = Date.now()
+    snap.docs.forEach(d => {
+      batch.update(d.ref, { tags: arrayRemove(tagId), updatedAt: now })
+    })
+    await batch.commit()
+    return snap.docs.length
   },
 
   async checkDuplicate(userId: string, url: string): Promise<SavedLink | null> {

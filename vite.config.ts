@@ -1,15 +1,66 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
+import { existsSync } from 'fs'
 
 export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const isFirefox = mode === 'firefox'
   const { viteStaticCopy } = await import('vite-plugin-static-copy')
 
+  // Plugin: rebundle background script as IIFE for Firefox (scripts[] doesn't support ES modules)
+  const firefoxBackgroundPlugin = isFirefox
+    ? {
+        name: 'firefox-background-iife',
+        async closeBundle() {
+          const esbuild = await import('esbuild')
+          const srcDir = resolve(__dirname, 'src')
+          const aliasPlugin: esbuild.Plugin = {
+            name: 'path-alias',
+            setup(build) {
+              build.onResolve({ filter: /^@\// }, args => {
+                const rel = args.path.slice(2) // strip @/
+                const base = resolve(srcDir, rel)
+                // Try exact file extensions first
+                for (const ext of ['.ts', '.tsx', '/index.ts', '/index.tsx']) {
+                  const candidate = base + ext
+                  if (existsSync(candidate)) return { path: candidate }
+                }
+                // Fallback: return base (esbuild may resolve further)
+                return { path: base }
+              })
+            },
+          }
+          await esbuild.build({
+            entryPoints: [resolve(__dirname, 'src/background/index.ts')],
+            bundle: true,
+            format: 'iife',
+            outfile: resolve(__dirname, 'dist-firefox/background/index.js'),
+            define: {
+              'import.meta.env': JSON.stringify({
+                VITE_FIREBASE_API_KEY: env.VITE_FIREBASE_API_KEY,
+                VITE_FIREBASE_AUTH_DOMAIN: env.VITE_FIREBASE_AUTH_DOMAIN,
+                VITE_FIREBASE_PROJECT_ID: env.VITE_FIREBASE_PROJECT_ID,
+                VITE_FIREBASE_STORAGE_BUCKET: env.VITE_FIREBASE_STORAGE_BUCKET,
+                VITE_FIREBASE_MESSAGING_SENDER_ID: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+                VITE_FIREBASE_APP_ID: env.VITE_FIREBASE_APP_ID,
+                MODE: 'firefox',
+                PROD: true,
+                DEV: false,
+              }),
+            },
+            plugins: [aliasPlugin],
+            tsconfig: resolve(__dirname, 'tsconfig.json'),
+          })
+          console.log('[firefox-background-iife] background/index.js bundled as IIFE')
+        },
+      }
+    : null
+
   return {
     plugins: [
       react(),
+      ...(firefoxBackgroundPlugin ? [firefoxBackgroundPlugin] : []),
       viteStaticCopy({
         targets: [
           {
@@ -51,7 +102,6 @@ export default defineConfig(async ({ mode }) => {
           popup: resolve(__dirname, 'popup.html'),
           options: resolve(__dirname, 'options.html'),
           background: resolve(__dirname, 'src/background/index.ts'),
-          content: resolve(__dirname, 'src/content/index.ts'),
         },
         output: {
           entryFileNames: '[name]/index.js',

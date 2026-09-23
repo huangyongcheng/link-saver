@@ -38,11 +38,14 @@ function Divider() {
 
 export function SettingsPage() {
   const { settings, updateSettings } = useSettings()
-  const { tags, createTag, recolorTag, deleteTag } = useTags()
+  const { tags, createTag, recolorTag, deleteTag, getLinkCount, reorderTags } = useTags()
   const { user, links } = useLinkVaultStore()
 
   const [newTagName, setNewTagName] = useState('')
   const [newTagColor, setNewTagColor] = useState('#3b82f6')
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null)
   const [isExporting, setIsExporting] = useState(false)
   const [importError, setImportError] = useState('')
   const [importSuccess, setImportSuccess] = useState(false)
@@ -50,6 +53,46 @@ export function SettingsPage() {
 
   const autoSave = async (updates: Parameters<typeof updateSettings>[0]) => {
     await updateSettings(updates)
+  }
+
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    setDragIndex(index)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    if (dragOverIndex !== index) setDragOverIndex(index)
+  }
+
+  const handleDrop = (e: React.DragEvent, dropIndex: number) => {
+    e.preventDefault()
+    if (dragIndex === null || dragIndex === dropIndex) {
+      setDragIndex(null)
+      setDragOverIndex(null)
+      return
+    }
+    const newTags = [...tags]
+    const [moved] = newTags.splice(dragIndex, 1)
+    newTags.splice(dropIndex, 0, moved)
+    reorderTags(newTags)
+    setDragIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleDragEnd = () => {
+    setDragIndex(null)
+    setDragOverIndex(null)
+  }
+
+  const handleDeleteTag = async (tagId: string) => {
+    if (confirmDeleteId !== tagId) {
+      setConfirmDeleteId(tagId)
+      return
+    }
+    setConfirmDeleteId(null)
+    await deleteTag(tagId)
   }
 
   const handleExport = async () => {
@@ -274,49 +317,114 @@ export function SettingsPage() {
         <div>
           <SectionLabel>Categories</SectionLabel>
           <div className="space-y-1.5">
-            {tags.map(tag => (
-              <div
-                key={tag.id}
-                className="flex items-center gap-2 rounded-lg border border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 px-3 py-2"
-              >
+            {tags.map((tag, index) => {
+              const count = getLinkCount(tag.id)
+              const isConfirming = confirmDeleteId === tag.id
+              return (
                 <div
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: tag.color }}
-                />
-                <span className="flex-1 text-sm text-gray-800 dark:text-gray-200">{tag.name}</span>
-                <label className="cursor-pointer" title="Change color">
-                  <div
-                    className="h-5 w-5 rounded border border-gray-200 dark:border-gray-700 overflow-hidden"
-                    style={{ backgroundColor: tag.color }}
-                  />
-                  <input
-                    type="color"
-                    value={tag.color}
-                    onChange={e => recolorTag(tag.id, e.target.value)}
-                    className="sr-only"
-                  />
-                </label>
-                <button
-                  onClick={() => deleteTag(tag.id)}
-                  className="text-gray-300 hover:text-red-400 dark:text-gray-600 dark:hover:text-red-400 transition-colors"
+                  key={tag.id}
+                  draggable
+                  onDragStart={e => handleDragStart(e, index)}
+                  onDragOver={e => handleDragOver(e, index)}
+                  onDrop={e => handleDrop(e, index)}
+                  onDragEnd={handleDragEnd}
+                  className={`rounded-lg border px-3 py-2 transition-all ${
+                    dragIndex === index
+                      ? 'opacity-40'
+                      : dragOverIndex === index && dragIndex !== index
+                        ? 'border-blue-400 dark:border-blue-500 bg-blue-50 dark:bg-blue-950'
+                        : isConfirming
+                          ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950'
+                          : 'border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-900'
+                  }`}
                 >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <polyline points="3 6 5 6 21 6" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>
-                </button>
-              </div>
-            ))}
+                  {/* Normal row */}
+                  <div className="flex items-center gap-2">
+                    {/* Drag handle */}
+                    <div
+                      className="cursor-grab active:cursor-grabbing text-gray-300 dark:text-gray-600 shrink-0"
+                      title="Drag to reorder"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                        <circle cx="4" cy="2" r="1.2" />
+                        <circle cx="8" cy="2" r="1.2" />
+                        <circle cx="4" cy="6" r="1.2" />
+                        <circle cx="8" cy="6" r="1.2" />
+                        <circle cx="4" cy="10" r="1.2" />
+                        <circle cx="8" cy="10" r="1.2" />
+                      </svg>
+                    </div>
+                    <div
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: tag.color }}
+                    />
+                    <span className="flex-1 text-sm text-gray-800 dark:text-gray-200">
+                      {tag.name}
+                    </span>
+                    <span className="text-xs text-gray-400 dark:text-gray-600 tabular-nums">
+                      {count} link{count !== 1 ? 's' : ''}
+                    </span>
+                    <label className="cursor-pointer" title="Change color">
+                      <div
+                        className="h-5 w-5 rounded border border-gray-200 dark:border-gray-700 overflow-hidden"
+                        style={{ backgroundColor: tag.color }}
+                      />
+                      <input
+                        type="color"
+                        value={tag.color}
+                        onChange={e => recolorTag(tag.id, e.target.value)}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      onClick={() => handleDeleteTag(tag.id)}
+                      className="text-gray-300 hover:text-red-400 dark:text-gray-600 dark:hover:text-red-400 transition-colors"
+                      title="Delete category"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {/* Confirm row — shown below when confirming */}
+                  {isConfirming && (
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-red-200 dark:border-red-800">
+                      <span className="text-xs text-red-600 dark:text-red-400">
+                        {count > 0
+                          ? `Also removes tag from ${count} link${count > 1 ? 's' : ''}.`
+                          : 'This category has no links.'}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="text-xs text-gray-500 hover:text-gray-700 dark:text-gray-400 transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={() => handleDeleteTag(tag.id)}
+                          className="rounded px-2.5 py-1 text-xs font-medium bg-red-500 text-white hover:bg-red-600 transition-colors"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
             <div className="flex items-center gap-2 mt-1">
               <input
                 type="text"

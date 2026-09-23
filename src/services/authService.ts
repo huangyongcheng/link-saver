@@ -5,7 +5,7 @@ import {
   sendPasswordResetEmail,
   onAuthStateChanged,
   type User,
-} from 'firebase/auth'
+} from 'firebase/auth/web-extension'
 import { getFirebaseAuth } from '@/firebase/config'
 import type { UserProfile } from '@/types'
 

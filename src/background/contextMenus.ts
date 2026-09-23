@@ -3,8 +3,9 @@ import { CONTEXT_MENU_IDS } from '@/constants'
 
 export type MenuTag = { id: string; name: string }
 
-export function setupContextMenus(tags: MenuTag[] = []): void {
-  browser.contextMenus.removeAll().then(() => {
+export async function setupContextMenus(tags: MenuTag[] = []): Promise<void> {
+  await browser.contextMenus.removeAll()
+  try {
     // --- Save Page ---
     browser.contextMenus.create({
       id: CONTEXT_MENU_IDS.SAVE_PAGE,
@@ -46,5 +47,7 @@ export function setupContextMenus(tags: MenuTag[] = []): void {
         contexts: ['link'],
       })
     })
-  })
+  } catch (_e) {
+    /* ignore duplicate id errors during rapid reloads */
+  }
 }

@@ -17,11 +17,13 @@ import { Button } from '@/components/ui/Button'
 import { linkService } from '@/services/linkService'
 import { getFaviconUrl, calculateExpiresAt } from '@/utils'
 import type { SavedLink } from '@/types'
+import browser from 'webextension-polyfill'
 
 export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const { links, isLinksLoading, saveLink, animateSave, editLink, deleteLink } = useLinks()
-  const { user, settings, selectedTagFilter } = useLinkVaultStore()
+  const { user, settings, selectedTagFilter, setSearchQuery } = useLinkVaultStore()
   const filteredLinks = useFilteredLinks()
+  const [showSearch, setShowSearch] = useState(false)
 
   const [editTarget, setEditTarget] = useState<SavedLink | null>(null)
   const [isSaving, setIsSaving] = useState(false)
@@ -35,14 +37,15 @@ export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const [currentTabTitle, setCurrentTabTitle] = useState<string | null>(null)
 
   useEffect(() => {
-    chrome.tabs
+    browser.tabs
       .query({ active: true, currentWindow: true })
       .then(([tab]) => {
         if (
           tab?.title &&
           tab.url &&
           !tab.url.startsWith('chrome://') &&
-          !tab.url.startsWith('about:')
+          !tab.url.startsWith('about:') &&
+          !tab.url.startsWith('moz-extension://')
         ) {
           setCurrentTabTitle(tab.title)
         }
@@ -63,7 +66,7 @@ export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
     setIsSaving(true)
     setSaveError('')
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+      const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
       if (!tab?.url) {
         setSaveError('Cannot get current tab URL.')
         return
@@ -71,7 +74,8 @@ export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
       if (
         tab.url.startsWith('chrome://') ||
         tab.url.startsWith('edge://') ||
-        tab.url.startsWith('about:')
+        tab.url.startsWith('about:') ||
+        tab.url.startsWith('moz-extension://')
       ) {
         setSaveError('Cannot save browser system pages.')
         return
@@ -136,8 +140,57 @@ export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
           </span>
         </Button>
         {saveError && <p className="text-xs text-red-500 text-center">{saveError}</p>}
-        <SearchBar />
-        <SortFilterBar saved={stats.saved} pinned={stats.pinned} count={filteredLinks.length} />
+
+        {/* Search toggle row */}
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <SortFilterBar saved={stats.saved} pinned={stats.pinned} count={filteredLinks.length} />
+          </div>
+          <button
+            onClick={() => {
+              if (showSearch) {
+                setShowSearch(false)
+                setSearchQuery('')
+              } else {
+                setShowSearch(true)
+              }
+            }}
+            title={showSearch ? 'Close search' : 'Search links'}
+            className={`shrink-0 flex items-center justify-center w-7 h-7 rounded-lg transition-colors ${
+              showSearch
+                ? 'bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-300'
+                : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 dark:hover:text-gray-300'
+            }`}
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Collapsible search bar */}
+        <div
+          className={`overflow-hidden transition-all duration-200 ${showSearch ? 'max-h-12 opacity-100' : 'max-h-0 opacity-0'}`}
+        >
+          <SearchBar
+            autoFocus={showSearch}
+            onEscape={() => {
+              setShowSearch(false)
+              setSearchQuery('')
+            }}
+          />
+        </div>
+
         <TagFilter />
       </div>
 

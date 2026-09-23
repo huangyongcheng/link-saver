@@ -6,6 +6,7 @@ import {
   deleteDoc,
   getDocs,
   onSnapshot,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { getFirebaseDb } from '@/firebase/config'
@@ -14,7 +15,12 @@ import { generateId } from '@/utils'
 import type { Tag } from '@/types'
 
 function tagsCollection(userId: string) {
-  return collection(getFirebaseDb(), FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.TAGS)
+  return collection(
+    getFirebaseDb(),
+    FIRESTORE_COLLECTIONS.USERS,
+    userId,
+    FIRESTORE_COLLECTIONS.TAGS
+  )
 }
 
 export const tagService = {
@@ -35,18 +41,47 @@ export const tagService = {
     )
   },
 
-  async createTag(userId: string, name: string, color: string): Promise<Tag> {
+  async createTag(userId: string, name: string, color: string, order = 0): Promise<Tag> {
     const now = Date.now()
-    const tag: Tag = { id: generateId(), userId, name, color, createdAt: now, updatedAt: now }
+    const tag: Tag = {
+      id: generateId(),
+      userId,
+      name,
+      color,
+      order,
+      createdAt: now,
+      updatedAt: now,
+    }
     const db = getFirebaseDb()
-    await setDoc(doc(db, FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.TAGS, tag.id), tag)
+    await setDoc(
+      doc(db, FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.TAGS, tag.id),
+      tag
+    )
     return tag
   },
 
-  async updateTag(userId: string, tagId: string, updates: Partial<Pick<Tag, 'name' | 'color'>>): Promise<void> {
+  async updateTag(
+    userId: string,
+    tagId: string,
+    updates: Partial<Pick<Tag, 'name' | 'color'>>
+  ): Promise<void> {
     const db = getFirebaseDb()
     const ref = doc(db, FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.TAGS, tagId)
     await updateDoc(ref, { ...updates, updatedAt: Date.now() })
+  },
+
+  async updateTagsOrder(
+    userId: string,
+    tagOrders: Array<{ id: string; order: number }>
+  ): Promise<void> {
+    const db = getFirebaseDb()
+    const batch = writeBatch(db)
+    const now = Date.now()
+    tagOrders.forEach(({ id, order }) => {
+      const ref = doc(db, FIRESTORE_COLLECTIONS.USERS, userId, FIRESTORE_COLLECTIONS.TAGS, id)
+      batch.update(ref, { order, updatedAt: now })
+    })
+    await batch.commit()
   },
 
   async deleteTag(userId: string, tagId: string): Promise<void> {

@@ -1,5 +1,5 @@
 import browser from 'webextension-polyfill'
-import { onAuthStateChanged } from 'firebase/auth'
+import { onAuthStateChanged } from 'firebase/auth/web-extension'
 import {
   ALARM_NAMES,
   CONTEXT_MENU_IDS,

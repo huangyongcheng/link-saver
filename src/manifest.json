@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LinkLater",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Save now. Read later. Stay organized.",
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -23,24 +23,13 @@
     "service_worker": "background/index.js",
     "type": "module"
   },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["content/index.js"],
-      "run_at": "document_idle"
-    }
-  ],
   "options_page": "options.html",
   "permissions": [
     "storage",
     "activeTab",
     "contextMenus",
-    "notifications",
-    "alarms",
-    "tabs",
-    "identity"
+    "alarms"
   ],
-  "host_permissions": ["<all_urls>"],
   "commands": {
     "save-current-page": {
       "suggested_key": {
