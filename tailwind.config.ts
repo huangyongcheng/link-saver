@@ -43,11 +43,15 @@ const config: Config = {
           '50%': { opacity: '0.5' },
         },
       },
+      // The UI now fills a side panel, so "popup" sizes follow the panel instead of a fixed box.
       width: {
-        popup: '400px',
+        popup: '100%',
+      },
+      height: {
+        popup: '100vh',
       },
       minHeight: {
-        popup: '500px',
+        popup: '100vh',
       },
       maxHeight: {
         popup: '600px',

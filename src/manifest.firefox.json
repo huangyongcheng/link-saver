@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "LinkLater",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Save now. Read later. Stay organized.",
   "icons": {
     "16": "assets/icons/icon16.png",
@@ -10,7 +10,6 @@
     "128": "assets/icons/icon128.png"
   },
   "action": {
-    "default_popup": "popup.html",
     "default_icon": {
       "16": "assets/icons/icon16.png",
       "32": "assets/icons/icon32.png",
@@ -18,6 +17,15 @@
       "128": "assets/icons/icon128.png"
     },
     "default_title": "LinkLater"
+  },
+  "sidebar_action": {
+    "default_panel": "popup.html",
+    "default_title": "LinkLater",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png"
+    },
+    "open_at_install": false
   },
   "background": {
     "scripts": ["background/index.js"]
@@ -30,7 +38,8 @@
     "storage",
     "activeTab",
     "contextMenus",
-    "alarms"
+    "alarms",
+    "tabs"
   ],
   "commands": {
     "save-current-page": {
@@ -39,11 +48,11 @@
       },
       "description": "Save current page to LinkLater"
     },
-    "_execute_action": {
+    "_execute_sidebar_action": {
       "suggested_key": {
         "default": "Alt+Shift+O"
       },
-      "description": "Open LinkLater popup"
+      "description": "Open LinkLater panel"
     },
     "focus-search": {
       "suggested_key": {

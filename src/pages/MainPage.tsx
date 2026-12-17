@@ -36,21 +36,39 @@ export function MainPage({ onOpenSettings }: { onOpenSettings?: () => void }) {
   } | null>(null)
   const [currentTabTitle, setCurrentTabTitle] = useState<string | null>(null)
 
+  // The side panel stays open while the user switches tabs and navigates, so keep the title live.
   useEffect(() => {
-    browser.tabs
-      .query({ active: true, currentWindow: true })
-      .then(([tab]) => {
-        if (
-          tab?.title &&
-          tab.url &&
-          !tab.url.startsWith('chrome://') &&
-          !tab.url.startsWith('about:') &&
-          !tab.url.startsWith('moz-extension://')
-        ) {
-          setCurrentTabTitle(tab.title)
-        }
-      })
-      .catch(() => {})
+    const refresh = () => {
+      browser.tabs
+        .query({ active: true, currentWindow: true })
+        .then(([tab]) => {
+          if (
+            tab?.title &&
+            tab.url &&
+            !tab.url.startsWith('chrome://') &&
+            !tab.url.startsWith('edge://') &&
+            !tab.url.startsWith('about:') &&
+            !tab.url.startsWith('moz-extension://')
+          ) {
+            setCurrentTabTitle(tab.title)
+          } else {
+            setCurrentTabTitle(null)
+          }
+        })
+        .catch(() => {})
+    }
+    const onUpdated = (_id: number, change: { title?: string; url?: string; status?: string }) => {
+      if (change.title || change.url || change.status === 'complete') refresh()
+    }
+    refresh()
+    browser.tabs.onActivated.addListener(refresh)
+    browser.tabs.onUpdated.addListener(onUpdated)
+    browser.windows?.onFocusChanged?.addListener(refresh)
+    return () => {
+      browser.tabs.onActivated.removeListener(refresh)
+      browser.tabs.onUpdated.removeListener(onUpdated)
+      browser.windows?.onFocusChanged?.removeListener(refresh)
+    }
   }, [])
 
   const stats = useMemo(

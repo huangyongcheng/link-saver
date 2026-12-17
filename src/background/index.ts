@@ -48,6 +48,38 @@ function waitForAuth(): Promise<{ uid: string } | null> {
   })
 }
 
+// The UI lives in a side panel (Chrome/Edge sidePanel, Firefox sidebar_action), not a popup.
+type FirefoxSidebar = { toggle?: () => Promise<void>; open?: () => Promise<void> }
+const firefoxSidebar = (): FirefoxSidebar | undefined =>
+  (globalThis as unknown as { browser?: { sidebarAction?: FirefoxSidebar } }).browser?.sidebarAction
+
+if (chrome.sidePanel?.setPanelBehavior) {
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {})
+} else {
+  // Firefox: no popup any more, so the toolbar button toggles the sidebar.
+  // toggle() must run synchronously inside the click handler (user gesture).
+  chrome.action.onClicked.addListener(() => {
+    firefoxSidebar()
+      ?.toggle?.()
+      .catch(() => {})
+  })
+}
+
+// Best effort: browsers only allow this during a user gesture, which an awaited auth check may have used up.
+function openPanel(windowId?: number) {
+  try {
+    if (chrome.sidePanel?.open && windowId !== undefined) {
+      chrome.sidePanel.open({ windowId }).catch(() => {})
+    } else {
+      firefoxSidebar()
+        ?.open?.()
+        .catch(() => {})
+    }
+  } catch (_e) {
+    /* not allowed here */
+  }
+}
+
 browser.runtime.onInstalled.addListener(async () => {
   const tags = await loadTags()
   setupContextMenus(tags)
@@ -78,7 +110,8 @@ browser.alarms.onAlarm.addListener(async alarm => {
 browser.commands.onCommand.addListener(async command => {
   if (command === 'save-current-page') {
     const [tab] = await browser.tabs.query({ active: true, currentWindow: true })
-    if (tab?.url) await queueOrSave(tab.url, tab.title || tab.url, tab.favIconUrl)
+    if (tab?.url)
+      await queueOrSave(tab.url, tab.title || tab.url, tab.favIconUrl, null, tab.windowId)
   }
 })
 
@@ -97,13 +130,19 @@ browser.contextMenus.onClicked.addListener(async (info, tab) => {
   const isLinkSave = menuId.startsWith('linkvault-link') || menuId === CONTEXT_MENU_IDS.SAVE_LINK
 
   if (isPageSave && tab?.url) {
-    await queueOrSave(tab.url, tab.title || tab.url, tab.favIconUrl, tagId)
+    await queueOrSave(tab.url, tab.title || tab.url, tab.favIconUrl, tagId, tab.windowId)
   } else if (isLinkSave && info.linkUrl) {
-    await queueOrSave(info.linkUrl, info.linkUrl, undefined, tagId)
+    await queueOrSave(info.linkUrl, info.linkUrl, undefined, tagId, tab?.windowId)
   }
 })
 
-async function queueOrSave(url: string, title: string, favicon?: string, tagId?: string | null) {
+async function queueOrSave(
+  url: string,
+  title: string,
+  favicon?: string,
+  tagId?: string | null,
+  windowId?: number
+) {
   // Check auth first (with short timeout to avoid hanging)
   const user = await Promise.race([
     waitForAuth(),
@@ -111,10 +150,9 @@ async function queueOrSave(url: string, title: string, favicon?: string, tagId?:
   ]).catch(() => null)
 
   if (!user) {
-    // Not logged in — save to pending and open popup so user can sign in
+    // Not logged in — save to pending and open the panel so user can sign in
     await addToPending(url, title, favicon || getFaviconUrl(url), tagId)
-    // Open popup so user sees the sign-in screen
-    chrome.action.openPopup?.().catch(() => {})
+    openPanel(windowId)
     // Show a neutral badge indicator
     await setBadge('!', '#f97316')
     setTimeout(() => setBadge('', '#3b82f6'), 3000)

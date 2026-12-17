@@ -84,17 +84,18 @@
 }
 
 @layer utilities {
+  /* Shown in a side panel: fill whatever width/height the browser gives it. */
   .w-popup {
-    width: 400px;
+    width: 100%;
   }
   .min-h-popup {
-    min-height: 500px;
+    min-height: 100vh;
   }
   .max-h-popup {
-    max-height: 600px;
+    max-height: 100vh;
   }
   .h-popup {
-    height: 600px;
+    height: 100vh;
   }
   .line-clamp-1 {
     overflow: hidden;
